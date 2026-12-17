@@ -15,7 +15,7 @@ from contextlib import suppress
 from typing import Any, ClassVar
 
 import asyncudp
-from lvmopstools.devices import read_ion_pumps
+from lvmopstools.devices import read_ion_pumps, read_ln2_pressure
 
 from drift import Drift
 from sdsstools import cancel_task, read_yaml_file
@@ -415,7 +415,9 @@ class ThermistorsSource(Source):
                     )
 
             except TimeoutError:
-                log.error(f"Timed out connect or reading thermistors at {self.host!r}.")
+                log.error(
+                    f"Timed out connecting or reading thermistors at {self.host!r}."
+                )
 
             except Exception as err:
                 log.error(err)
@@ -555,3 +557,97 @@ class LVMIonPumpSource(Source):
         torr = 10**log10_pp0 * 0.00750062
 
         return torr
+
+
+class LVMLN2Pressure(Source):
+    """Reads the LN2 tank pressure.
+
+    Reads the Adam 6017-D module and outputs the pressure in PSI. Uses
+    ``lvmopstools.devices.read_ln2_pressure`` to retrieve the pressure.
+
+    Parameters
+    ----------
+    name
+        The name of the data source.
+    host
+        The ADAM module IP.
+    port
+        The UDP port that serves the ASCII service.
+    bucket
+        The bucket to write to. If not set it will use the default bucket.
+    tags
+        A dictionary of tags to be associated with all measurements.
+    interval
+        How often to read the thermistors.
+
+    """
+
+    source_type = "lvm_ln2_pressure"
+    interval: float = 10
+
+    def __init__(
+        self,
+        name: str,
+        host: str | None = None,
+        port: int = 1025,
+        bucket: str | None = None,
+        tags: dict[str, Any] | None = None,
+        interval: float | None = None,
+    ):
+        super().__init__(name, bucket, tags)
+
+        self.interval = interval or self.interval
+
+        self.host = host
+        self.port = port
+
+        self._runner: asyncio.Task | None = None
+
+    async def start(self):
+        """Starts the runner."""
+
+        self._runner = asyncio.create_task(self._run_tasks())
+
+        await super().start()
+
+    async def stop(self):
+        """Stops the runner."""
+
+        if self._runner and not self._runner.done():
+            with suppress(asyncio.CancelledError):
+                self._runner.cancel()
+                await self._runner
+
+        self.running = False
+
+    async def _run_tasks(self):
+        """Connects to the ASCII service and reads the thermistors."""
+
+        while True:
+            try:
+                pressure = await read_ln2_pressure(self.host, self.port)
+
+                tags = self.tags.copy()
+
+                self.on_next(
+                    DataPoints(
+                        data=[
+                            {
+                                "measurement": "ln2_pressure",
+                                "fields": {"pressure": pressure},
+                                "tags": tags,
+                            }
+                        ],
+                        bucket=self.bucket,
+                    )
+                )
+
+            except TimeoutError:
+                log.error(
+                    f"Timed out connecting or reading ln2 pressure at {self.host!r}."
+                )
+
+            except Exception as err:
+                log.error(err)
+
+            await asyncio.sleep(self.interval)
