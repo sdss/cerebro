@@ -2,9 +2,26 @@
 
 ## Next release
 
+### 💥 Breaking changes
+
+* Drop support for Python 3.10. The minimum version is now Python 3.11.
+
+### 🚀 New
+
+* Added source `LVMLN2Pressure` (`lvm_ln2_pressure`) to record the LVM LN2 tank pressure. Requires `lvmopstools>=0.5.22`.
+
+### ✨ Improved
+
+* Raise `TypeError` instead of `ValueError` when the `Cerebro` configuration has an invalid type.
+
 ### 🔧 Fixed
 
 * Fix `SchemaError` when filtering LCO weather and seeing data by time, which prevented any new data from being recorded.
+
+### ⚙️ Engineering
+
+* Update dependencies.
+* Fix typing issues, replace mutable default arguments, and remove shebangs to comply with stricter `ruff` and `ty` checks.
 
 
 ## 1.3.3 - February 2, 2026
