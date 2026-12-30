@@ -175,8 +175,8 @@ async def get_from_lco_api(
 
     # Filter the data to the requested time range.
     data = data.filter(
-        polars.col.ts.dt.replace_time_zone(None) >= start_time_dt,
-        polars.col.ts.dt.replace_time_zone(None) <= end_time_dt,
+        polars.col.ts >= start_time_dt,
+        polars.col.ts <= end_time_dt,
     )
 
     return data

@@ -1,5 +1,12 @@
 # Changelog
 
+## Next release
+
+### 🔧 Fixed
+
+* Fix `SchemaError` when filtering LCO weather and seeing data by time, which prevented any new data from being recorded.
+
+
 ## 1.3.3 - February 2, 2026
 
 ### ✨ Improved
